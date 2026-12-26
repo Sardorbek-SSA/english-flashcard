@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1117">
+  <title>English Flashcards</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0e1117;
+      --surface: #181b22;
+      --surface-2: #20242d;
+      --accent: #6ea8ff;
+      --accent-soft: rgba(110, 168, 255, .14);
+      --text: #f1f5fb;
+      --muted: #9da7b7;
+      --border: #2a303b;
+      --danger: #ff9e9e;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    button { font: inherit; }
+    .app {
+      width: min(760px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 20px;
+    }
+    h1 { margin: 0; font-size: 20px; letter-spacing: -.03em; }
+    .shuffle-btn {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      color: var(--muted);
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .shuffle-btn:hover, .filter.active, .shuffle-btn.active { color: var(--text); border-color: #466da4; background: var(--accent-soft); }
+    .filters {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+      padding-bottom: 3px;
+      scrollbar-width: thin;
+    }
+    .filter {
+      flex: 0 0 auto;
+      min-height: 38px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 12px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .filter.hard.active { color: #ffc1c1; border-color: #70484b; background: rgba(255, 158, 158, .10); }
+    .progress-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; margin-bottom: 11px; }
+    .progress-track { height: 7px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width .25s ease; }
+    .progress-label { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .card-stage { perspective: 1200px; }
+    .flashcard {
+      position: relative;
+      min-height: 260px;
+      transform-style: preserve-3d;
+      transition: transform .35s cubic-bezier(.2,.75,.25,1);
+      cursor: pointer;
+      outline: none;
+    }
+    .flashcard.flipped { transform: rotateY(180deg); }
+    .flashcard:focus-visible { outline: 3px solid rgba(110,168,255,.5); outline-offset: 5px; border-radius: 18px; }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      min-height: 260px;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      background: var(--surface);
+      box-shadow: 0 18px 55px rgba(0,0,0,.22);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-back { transform: rotateY(180deg); }
+    .card-top { display: flex; align-items: center; justify-content: space-between; }
+    .badge {
+      border-radius: 999px;
+      padding: 6px 9px;
+      color: #b6cced;
+      background: var(--accent-soft);
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .counter { color: var(--muted); font-size: 11px; }
+    .front-center { flex: 1; display: grid; place-items: center; align-content: center; text-align: center; }
+    .word-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .word { margin: 0; font-size: clamp(38px, 8vw, 56px); letter-spacing: -.055em; line-height: 1; }
+    .audio-btn {
+      width: 43px;
+      height: 43px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 43px;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      color: var(--accent);
+      background: var(--surface-2);
+      cursor: pointer;
+      font-size: 20px;
+    }
+    .audio-btn:hover { border-color: var(--accent); }
+    .flip-hint { margin: 15px 0 0; color: var(--muted); font-size: 12px; }
+    .back-content { flex: 1; display: grid; align-content: center; gap: 13px; }
+    .back-label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+    .definition { margin: 0; font-size: 16px; line-height: 1.45; }
+    .translation-box { border-left: 3px solid var(--accent); border-radius: 4px 9px 9px 4px; padding: 9px 12px; background: var(--accent-soft); }
+    .translation { margin: 0; color: #dbe8ff; font-size: 16px; font-weight: 750; }
+    .original { margin: 2px 0 0; color: #7f8998; font-size: 12px; }
+    .nav-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 14px 0; }
+    .nav-btn {
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--muted);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 18px;
+    }
+    .nav-btn:hover { color: var(--text); border-color: #466da4; }
+    .nav-label { min-width: 82px; color: var(--muted); text-align: center; font-size: 11px; }
+    .rating-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .rating-btn {
+      min-height: 48px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      color: var(--text);
+      background: var(--surface);
+      cursor: pointer;
+      font-weight: 750;
+    }
+    .rating-btn.know { border-color: rgba(110,168,255,.45); background: var(--accent-soft); }
+    .rating-btn.dont { color: #ffd1d1; }
+    .stats { display: flex; justify-content: center; gap: 20px; margin-top: 14px; color: var(--muted); font-size: 11px; }
+    .stats strong { color: var(--text); }
+    .done {
+      min-height: 260px;
+      display: grid;
+      place-items: center;
+      align-content: center;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 30px;
+      background: var(--surface);
+      text-align: center;
+    }
+    .done-icon { font-size: 42px; }
+    .done h2 { margin: 12px 0 6px; }
+    .done p { margin: 0 0 18px; color: var(--muted); }
+    .restart-btn, .clear-hard {
+      border: 1px solid #466da4;
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text);
+      background: var(--accent-soft);
+      cursor: pointer;
+      font-weight: 750;
+    }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      max-width: calc(100% - 36px);
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: #263244;
+      color: var(--text);
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      font-size: 12px;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: .2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    @media (max-width: 520px) {
+      .app { width: calc(100% - 24px); padding-top: 16px; }
+      header { margin-bottom: 16px; }
+      h1 { font-size: 17px; }
+      .brand-mark { width: 34px; height: 34px; }
+      .card-face, .flashcard { min-height: 260px; }
+      .card-face { padding: 18px; }
+      .word { font-size: clamp(34px, 13vw, 48px); }
+      .audio-btn { width: 40px; height: 40px; flex-basis: 40px; }
+      .definition, .translation { font-size: 14px; }
+      .rating-row { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">Aa</div>
+        <h1>English Flashcards</h1>
+      </div>
+      <button class="shuffle-btn" id="shuffleBtn" type="button" aria-pressed="false">⇄ Shuffle</button>
+    </header>
+
+    <nav class="filters" id="filters" aria-label="Lesson filters"></nav>
+
+    <div class="progress-row">
+      <div class="progress-track" role="progressbar" aria-label="Study progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <span class="progress-label" id="progressLabel">0 / 25</span>
+    </div>
+
+    <section id="studyArea" aria-live="polite"></section>
+
+    <div class="stats" id="stats">
+      <span><strong id="knownCount">0</strong> known</span>
+      <span><strong id="hardCount">0</strong> hard</span>
+    </div>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const WORDS = [
+        { ch: 1, en: 'wake up', def: 'To stop sleeping.', uz: "uyg'onmoq" },
+        { ch: 1, en: 'get up', def: 'To leave the bed.', uz: "o'rindan turmoq" },
+        { ch: 1, en: 'brush', def: 'To clean with a brush.', uz: 'cho‘tka bilan tozalamoq' },
+        { ch: 1, en: 'wash', def: 'To clean with water.', uz: 'yuvmoq' },
+        { ch: 1, en: 'clean', def: 'To remove dirt.', uz: 'tozalamoq' },
+        { ch: 1, en: 'make', def: 'To create or prepare.', uz: 'yasamoq yoki tayyorlamoq' },
+        { ch: 1, en: 'fix', def: 'To repair something.', uz: "ta'mirlamoq" },
+
+        { ch: 2, en: 'cook', def: 'To prepare food with heat.', uz: 'ovqat pishirmoq' },
+        { ch: 2, en: 'boil', def: 'To heat liquid until it bubbles.', uz: 'qaynatmoq' },
+        { ch: 2, en: 'slice', def: 'To cut into thin pieces.', uz: 'tilimlamoq' },
+        { ch: 2, en: 'spill', def: 'To let liquid fall accidentally.', uz: 'toko‘lamoq' },
+        { ch: 2, en: 'eat', def: 'To put food in your mouth.', uz: 'yemoq' },
+        { ch: 2, en: 'drink', def: 'To take liquid into your mouth.', uz: 'ichmoq' },
+
+        { ch: 3, en: 'walk', def: 'To move on foot.', uz: 'piyoda yurmoq' },
+        { ch: 3, en: 'run', def: 'To move very quickly.', uz: 'yugurmoq' },
+        { ch: 3, en: 'jump', def: 'To move quickly up into the air.', uz: 'sakramoq' },
+        { ch: 3, en: 'push', def: 'To move something away.', uz: 'itarmoq' },
+        { ch: 3, en: 'pull', def: 'To move something closer.', uz: 'tortmoq' },
+
+        { ch: 4, en: 'ask', def: 'To request an answer.', uz: 'so‘ramoq' },
+        { ch: 4, en: 'answer', def: 'To reply to a question.', uz: 'javob bermoq' },
+        { ch: 4, en: 'tell', def: 'To give information in words.', uz: 'aytib bermoq' },
+        { ch: 4, en: 'help', def: 'To make an action easier.', uz: 'yordam bermoq' },
+        { ch: 4, en: 'look', def: 'To turn your eyes at something.', uz: 'qaramoq' },
+        { ch: 4, en: 'watch', def: 'To look at something for a time.', uz: 'tomosha qilmoq' },
+        { ch: 4, en: 'remember', def: 'To keep information in your mind.', uz: 'eslab qolmoq' }
+      ];
+
+      const LESSONS = {
+        1: '1-Daily',
+        2: '2-Kitchen',
+        3: '3-Movement',
+        4: '4-People'
+      };
+      const HARD_KEY = 'english-flashcards-hard-v1';
+      const $ = (selector) => document.querySelector(selector);
+
+      let hardWords = loadHardWords();
+      let knownWords = new Set();
+      let selectedLessons = new Set();
+      let showHardOnly = false;
+      let shuffled = false;
+      let queue = [];
+      let position = 0;
+      let flipped = false;
+      let studied = 0;
+      let toastTimer;
+
+      function loadHardWords() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(HARD_KEY) || '[]');
+          return new Set(Array.isArray(saved) ? saved : []);
+        } catch { return new Set(); }
+      }
+
+      function saveHardWords() {
+        localStorage.setItem(HARD_KEY, JSON.stringify([...hardWords]));
+      }
+
+      function escapeHTML(value) {
+        return String(value).replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]);
+      }
+
+      function wordKey(word) { return `${word.ch}:${word.en}`; }
+
+      function filteredWords() {
+        let list = WORDS.filter((word) => selectedLessons.size === 0 || selectedLessons.has(String(word.ch)));
+        if (showHardOnly) list = list.filter((word) => hardWords.has(wordKey(word)));
+        return list;
+      }
+
+      function rebuildQueue() {
+        let list = filteredWords();
+        if (shuffled) {
+          list = [...list];
+          for (let i = list.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [list[i], list[j]] = [list[j], list[i]];
+          }
+        }
+        queue = list.map(wordKey);
+        position = 0;
+        flipped = false;
+        studied = 0;
+        knownWords = new Set();
+        render();
+      }
+
+      function currentWord() {
+        return WORDS.find((word) => wordKey(word) === queue[position]) || null;
+      }
+
+      function lessonName(word) { return LESSONS[word.ch]; }
+
+      function renderFilters() {
+        const allActive = selectedLessons.size === 0;
+        let html = `<button class="filter ${allActive ? 'active' : ''}" type="button" data-filter="all" aria-pressed="${allActive}">All</button>`;
+        Object.entries(LESSONS).forEach(([ch, name]) => {
+          const active = selectedLessons.has(ch);
+          html += `<button class="filter ${active ? 'active' : ''}" type="button" data-filter="${ch}" aria-pressed="${active}">${escapeHTML(name)}</button>`;
+        });
+        html += `<button class="filter hard ${showHardOnly ? 'active' : ''}" type="button" data-filter="hard" aria-pressed="${showHardOnly}">Hard ❗</button>`;
+        $('#filters').innerHTML = html;
+      }
+
+      function renderCard(word) {
+        const number = position + 1;
+        $('#studyArea').innerHTML = `
+          <div class="card-stage">
+            <article class="flashcard ${flipped ? 'flipped' : ''}" id="flashcard" tabindex="0" role="button" aria-label="Flashcard. Press Space to flip.">
+              <div class="card-face card-front">
+                <div class="card-top">
+                  <span class="badge">${escapeHTML(lessonName(word))}</span>
+                  <span class="counter">${number} / ${queue.length}</span>
+                </div>
+                <div class="front-center">
+                  <div class="word-row">
+                    <h2 class="word">${escapeHTML(word.en)}</h2>
+                    <button class="audio-btn" id="audioBtn" type="button" aria-label="Hear pronunciation" title="Hear pronunciation (R)">🔊</button>
+                  </div>
+                  <p class="flip-hint">Press to see the meaning</p>
+                </div>
+              </div>
+
+              <div class="card-face card-back">
+                <div class="card-top">
+                  <span class="badge">${escapeHTML(lessonName(word))}</span>
+                  <span class="counter">${number} / ${queue.length}</span>
+                </div>
+                <div class="back-content">
+                  <div>
+                    <span class="back-label">Simple definition</span>
+                    <p class="definition">${escapeHTML(word.def)}</p>
+                  </div>
+                  <div class="translation-box">
+                    <span class="back-label">Uzbek</span>
+                    <p class="translation">${escapeHTML(word.uz)}</p>
+                  </div>
+                  <p class="original">${escapeHTML(word.en)}</p>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="nav-row">
+            <button class="nav-btn" id="prevBtn" type="button" aria-label="Previous card">‹</button>
+            <span class="nav-label">${number} of ${queue.length}</span>
+            <button class="nav-btn" id="nextBtn" type="button" aria-label="Next card">›</button>
+          </div>
+
+          <div class="rating-row">
+            <button class="rating-btn dont" id="dontBtn" type="button">I don't know <small>(A)</small></button>
+            <button class="rating-btn know" id="knowBtn" type="button">I know <small>(K)</small></button>
+          </div>`;
+
+        $('#audioBtn').addEventListener('click', (event) => {
+          event.stopPropagation();
+          speak(word.en);
+        });
+        $('#flashcard').addEventListener('click', (event) => {
+          if (!event.target.closest('button')) flipCard();
+        });
+        $('#flashcard').addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.code === 'Space') {
+            event.preventDefault();
+            flipCard();
+          }
+        });
+        $('#prevBtn').addEventListener('click', () => move(-1));
+        $('#nextBtn').addEventListener('click', () => move(1));
+        $('#dontBtn').addEventListener('click', () => rateWord(false));
+        $('#knowBtn').addEventListener('click', () => rateWord(true));
+      }
+
+      function renderDone() {
+        $('#studyArea').innerHTML = `
+          <div class="done">
+            <div class="done-icon" aria-hidden="true">✓</div>
+            <h2>Done!</h2>
+            <p>You finished this lesson.</p>
+            <button class="restart-btn" id="restartBtn" type="button">Study again</button>
+          </div>`;
+        $('#restartBtn').addEventListener('click', rebuildQueue);
+      }
+
+      function render() {
+        renderFilters();
+        updateStats();
+        const word = currentWord();
+        if (word) renderCard(word); else renderDone();
+        updateProgress();
+        $('#shuffleBtn').classList.toggle('active', shuffled);
+        $('#shuffleBtn').setAttribute('aria-pressed', String(shuffled));
+      }
+
+      function updateProgress() {
+        const total = queue.length || filteredWords().length;
+        const percent = total ? Math.round((studied / total) * 100) : 0;
+        $('#progressFill').style.width = `${percent}%`;
+        $('#progressTrack').setAttribute('aria-valuenow', String(percent));
+        $('#progressLabel').textContent = `${studied} / ${total}`;
+      }
+
+      function updateStats() {
+        $('#knownCount').textContent = String(knownWords.size);
+        $('#hardCount').textContent = String(hardWords.size);
+      }
+
+      function flipCard() {
+        if (!currentWord()) return;
+        flipped = !flipped;
+        const card = $('#flashcard');
+        if (card) card.classList.toggle('flipped', flipped);
+      }
+
+      function move(delta) {
+        if (!queue.length) return;
+        position = (position + delta + queue.length) % queue.length;
+        flipped = false;
+        render();
+      }
+
+      function rateWord(know) {
+        const word = currentWord();
+        if (!word) return;
+        const key = wordKey(word);
+
+        if (know) {
+          knownWords.add(key);
+          hardWords.delete(key);
+          saveHardWords();
+          studied = Math.min(studied + 1, queue.length);
+          queue.splice(position, 1);
+          if (position >= queue.length) position = 0;
+        } else {
+          hardWords.add(key);
+          saveHardWords();
+          studied = Math.min(studied + 1, queue.length);
+          queue.splice(position, 1);
+          const insertAt = Math.min(position + 2, queue.length);
+          queue.splice(insertAt, 0, key);
+          if (position >= queue.length) position = 0;
+        }
+
+        flipped = false;
+        render();
+        showToast(know ? 'Marked as known.' : 'Marked as hard.');
+      }
+
+      function speak(text) {
+        if (!('speechSynthesis' in window)) {
+          showToast('Audio is not supported in this browser.');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        utterance.rate = 1;
+        const voices = window.speechSynthesis.getVoices();
+        utterance.voice = voices.find((voice) => /^en-US/i.test(voice.lang)) || voices.find((voice) => /^en/i.test(voice.lang)) || null;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      function showToast(message) {
+        const toast = $('#toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      $('#filters').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-filter]');
+        if (!button) return;
+        const filter = button.dataset.filter;
+        if (filter === 'all') {
+          selectedLessons.clear();
+        } else if (filter === 'hard') {
+          showHardOnly = !showHardOnly;
+        } else {
+          showHardOnly = false;
+          if (selectedLessons.has(filter)) selectedLessons.delete(filter);
+          else selectedLessons.add(filter);
+        }
+        rebuildQueue();
+      });
+
+      $('#shuffleBtn').addEventListener('click', () => {
+        shuffled = !shuffled;
+        rebuildQueue();
+      });
+
+      document.addEventListener('keydown', (event) => {
+        const tag = event.target.tagName;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || event.target.isContentEditable || event.target.closest('#flashcard') || event.target.closest('button')) return;
+
+        if (event.code === 'Space' || event.key === 'Enter') {
+          event.preventDefault();
+          flipCard();
+        } else if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          move(-1);
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          move(1);
+        } else if (event.key.toLowerCase() === 'k') {
+          event.preventDefault();
+          rateWord(true);
+        } else if (event.key.toLowerCase() === 'a') {
+          event.preventDefault();
+          rateWord(false);
+        } else if (event.key.toLowerCase() === 'r') {
+          event.preventDefault();
+          const word = currentWord();
+          if (word) speak(word.en);
+        }
+      });
+
+      rebuildQueue();
+    })();
+  </script>
+</body>
+</html>
